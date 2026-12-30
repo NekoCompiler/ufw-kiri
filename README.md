@@ -49,7 +49,7 @@ Result: on Kiri, UFW still cannot govern published container ports. `ufw-kiri` c
 ### Install
 
 ```bash
-sudo curl -o /usr/local/bin/ufw-kiri https://raw.githubusercontent.com/<you>/<repo>/main/ufw-kiri.py
+sudo curl -o /usr/local/bin/ufw-kiri https://raw.githubusercontent.com/NekoCompiler/ufw-kiri/main/ufw-kiri.py
 sudo chmod +x /usr/local/bin/ufw-kiri
 
 sudo ufw-kiri install --system   # rules + script + systemd units
@@ -193,7 +193,7 @@ sudo nft list table inet ufw_kiri
 ### 安装
 
 ```bash
-sudo curl -o /usr/local/bin/ufw-kiri https://raw.githubusercontent.com/<you>/<repo>/main/ufw-kiri.py
+sudo curl -o /usr/local/bin/ufw-kiri https://raw.githubusercontent.com/NekoCompiler/ufw-kiri/main/ufw-kiri.py
 sudo chmod +x /usr/local/bin/ufw-kiri
 
 sudo ufw-kiri install --system   # 规则 + 脚本 + systemd 单元
