@@ -1140,7 +1140,15 @@ def list_kiri_interfaces() -> dict[str, list[str]]:
 def cmd_check(args: argparse.Namespace, kiri: KiriClient) -> int:
     require_ufw_active()
     require_nft()
-    cfg = build_config_from_subnet_args(args)
+    # With --kiri-subnets this is a hypothetical preview ("what if these CIDRs
+    # were trusted?"), so build the config from CLI args. Without it, preview
+    # the saved config, matching sync/allow/delete/reload, so the diff reflects
+    # the real current state instead of the built-in private defaults.
+    cfg = (
+        build_config_from_subnet_args(args)
+        if args.subnets is not None
+        else Config.load()
+    )
     v4_subnets, v6_subnets = resolve_trusted_subnets(cfg, kiri)
     user_rules, skipped = collect_ufw_forward_nft_rules()
     new_ruleset = render_nft_ruleset(v4_subnets, v6_subnets, user_rules)
@@ -1339,7 +1347,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Fix UFW firewall bypass for Kiri container runtime on Linux (via nftables + UFW).",
         epilog="""Examples:
   ufw-kiri install --system          # Install rules, script, systemd units
-  ufw-kiri check                     # Preview ruleset diff and boot chain
+  ufw-kiri check                     # Preview diff for the saved config
+  ufw-kiri check --kiri-subnets 10.0.0.0/8   # Hypothetical preview, no changes
   ufw-kiri status                    # Allowed rules + shield health
   ufw-kiri allow web 80/tcp          # Expose container port 80/tcp
   ufw-kiri allow web 443/tcp mynet --from 192.168.1.0/24
@@ -1349,6 +1358,8 @@ def build_parser() -> argparse.ArgumentParser:
   ufw-kiri --socket /run/kiri/docker.sock allow web 80
 
 Note: --socket is a global option and must appear BEFORE the subcommand.
+Note: check without --kiri-subnets previews the saved config; with it, a
+      hypothetical one. Neither form changes any file or nftables rule.
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1362,6 +1373,13 @@ Note: --socket is a global option and must appear BEFORE the subcommand.
 
     for name in ("install", "check"):
         p = sub.add_parser(name, help=f"{name.capitalize()} ufw-kiri firewall rules")
+        subnets_help = (
+            "Trusted source CIDRs. Omit for RFC1918 + fd00::/8; "
+            "pass empty flag to auto-detect Kiri subnets; or list explicit CIDRs."
+            if name == "install"
+            else "Preview as if these CIDRs were trusted (no changes made). "
+            "Omit to preview the currently saved config."
+        )
         p.add_argument(
             "--docker-subnets",
             "--kiri-subnets",
@@ -1369,10 +1387,7 @@ Note: --socket is a global option and must appear BEFORE the subcommand.
             nargs="*",
             default=None,
             metavar="SUBNET",
-            help=(
-                "Trusted source CIDRs. Omit for RFC1918 + fd00::/8; "
-                "pass empty flag to auto-detect Kiri subnets; or list explicit CIDRs."
-            ),
+            help=subnets_help,
         )
         p.add_argument(
             "--system",
